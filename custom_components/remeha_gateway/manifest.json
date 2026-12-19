@@ -2,7 +2,7 @@
   "domain": "remeha_gateway",
   "name": "Remeha Gateway",
   "codeowners": [
-    "@RPJacobs"
+    "@deWethouder"
   ],
   "config_flow": true,
   "dependencies": [
@@ -12,10 +12,10 @@
     "mqtt",
     "recorder"
   ],
-  "documentation": "https://github.com/RPJacobs/ha-remeha-gateway",
+  "documentation": "https://github.com/deWethouder/ha-remeha-gateway",
   "integration_type": "device",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/RPJacobs/ha-remeha-gateway/issues",
+  "issue_tracker": "https://github.com/deWethouder/ha-remeha-gateway/issues",
   "version": "1.3.0",
   "mqtt": [
     "tele/+/remeha_gateway"
