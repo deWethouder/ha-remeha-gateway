@@ -1,4 +1,4 @@
-# Remeha Gateway
+# Remeha Gateway for Home Assistant with ESP32 and MQTT
 
 **English** · [Nederlands](README.nl.md) · [Deutsch](README.de.md)
 
