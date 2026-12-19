@@ -204,6 +204,6 @@ if (!customElements.get(element)) {
     strategyType: "dashboard",
     name: `${name} · Remeha Gateway`,
     description,
-    documentationURL: "https://github.com/RPJacobs/ha-remeha-gateway#keteldashboard",
+    documentationURL: "https://github.com/deWethouder/ha-remeha-gateway#keteldashboard",
   });
 }
