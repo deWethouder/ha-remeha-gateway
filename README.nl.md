@@ -4,15 +4,15 @@
 
 Lees je Remeha-ketel lokaal uit en bedien de gebruikersinstellingen via MQTT. De ESP32 verzorgt de seriële verbinding. Home Assistant voegt historie, diagnose en een verwarmingsdashboard toe.
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg?owner=RPJacobs&repository=ha-remeha-gateway&category=integration)](https://my.home-assistant.io/redirect/hacs_repository/?owner=RPJacobs&repository=ha-remeha-gateway&category=integration)
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg?owner=deWethouder&repository=ha-remeha-gateway&category=integration)](https://my.home-assistant.io/redirect/hacs_repository/?owner=deWethouder&repository=ha-remeha-gateway&category=integration)
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=remeha_gateway)
-[![Remeha.tapp](https://img.shields.io/badge/ESP32-Remeha.tapp-176a98?logo=espressif)](https://github.com/RPJacobs/ha-remeha-gateway/releases/latest/download/Remeha.tapp)
+[![Remeha.tapp](https://img.shields.io/badge/ESP32-Remeha.tapp-176a98?logo=espressif)](https://github.com/deWethouder/ha-remeha-gateway/releases/latest/download/Remeha.tapp)
 
-[Home Assistant ZIP](https://github.com/RPJacobs/ha-remeha-gateway/releases/latest/download/remeha_gateway.zip) · [ESP32 .tapp](https://github.com/RPJacobs/ha-remeha-gateway/releases/latest/download/Remeha.tapp) · [HA + ESP32 ZIP](https://github.com/RPJacobs/ha-remeha-gateway/releases/latest/download/Remeha-Gateway.zip) · [SHA-256](https://github.com/RPJacobs/ha-remeha-gateway/releases/latest/download/SHA256SUMS.txt) · [Releases](https://github.com/RPJacobs/ha-remeha-gateway/releases)
+[Home Assistant ZIP](https://github.com/deWethouder/ha-remeha-gateway/releases/latest/download/remeha_gateway.zip) · [ESP32 .tapp](https://github.com/deWethouder/ha-remeha-gateway/releases/latest/download/Remeha.tapp) · [HA + ESP32 ZIP](https://github.com/deWethouder/ha-remeha-gateway/releases/latest/download/Remeha-Gateway.zip) · [SHA-256](https://github.com/deWethouder/ha-remeha-gateway/releases/latest/download/SHA256SUMS.txt) · [Releases](https://github.com/deWethouder/ha-remeha-gateway/releases)
 
 **Controleer de compatibiliteit.** De referentieketel is een Calenta 40L met PCU-03 P5. Er zijn [25 DDR-profielen](docs/profiles.md). De andere typen zijn alleen met simulaties getest. Dit onafhankelijke project ondersteunt geen Avanta of MCBA.
 
-[Ontwikkelaarswiki · DDR-protocol en MQTT-API](https://github.com/RPJacobs/ha-remeha-gateway/wiki)
+[Ontwikkelaarswiki · DDR-protocol en MQTT-API](https://github.com/deWethouder/ha-remeha-gateway/wiki)
 
 ## ESP32 installeren
 Ook andere ESP32-borden zijn bruikbaar met een Tasmota-build met Berry, MQTT, bestandssysteem, de vereiste cryptografie en een vrije UART. Het voorbeeld gebruikt een ESP32-WROOM-32 met Tasmota 16.0.0.8. Controleer de beschikbare pinnen en voeding. Deze Berry-app werkt niet op de ESP8266. [Tasmota Berry](https://tasmota.github.io/docs/Berry-Introduction/)
@@ -52,7 +52,7 @@ De [Calenta 40L-handleiding, §6.5.7, p. 45](https://documentation.remeha.nl/wp-
 ## Home Assistant installeren
 
 1. Configureer MQTT en Recorder in Home Assistant 2026.12 of nieuwer.
-2. Klik op **Open in HACS**. Voeg zo nodig `https://github.com/RPJacobs/ha-remeha-gateway` toe als aangepaste repository van het type **Integratie**. Download **Remeha Gateway** en herstart Home Assistant. Handmatig installeren kan door de HA-zip uit te pakken in `config/custom_components/remeha_gateway/`. Daar moet `manifest.json` direct in staan.
+2. Klik op **Open in HACS**. Voeg zo nodig `https://github.com/deWethouder/ha-remeha-gateway` toe als aangepaste repository van het type **Integratie**. Download **Remeha Gateway** en herstart Home Assistant. Handmatig installeren kan door de HA-zip uit te pakken in `config/custom_components/remeha_gateway/`. Daar moet `manifest.json` direct in staan.
 3. Klik op **Add integration** of ga naar **Instellingen → Apparaten en diensten → Integratie toevoegen → Remeha Gateway**. Vul exact het Tasmota-topic in. Herhaal voor een tweede gateway.
 4. Voor uitlezen is geen sleutel nodig. Voor bediening vanuit HA bewaar je alleen de getoonde publieke sleutel als één tekstregel in `remeha.pub` in de hoofdmap van de ESP32. Herstart de ESP32 en schakel gebruikersbediening in. Bewaar de publieke sleutel bij het instellen als je later wilt koppelen.
 
