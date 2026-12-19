@@ -4,15 +4,15 @@
 
 Local monitoring and user controls for Remeha boilers over MQTT. The ESP32 reads the serial interface. Home Assistant adds history, diagnostics and a heating dashboard.
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg?owner=RPJacobs&repository=ha-remeha-gateway&category=integration)](https://my.home-assistant.io/redirect/hacs_repository/?owner=RPJacobs&repository=ha-remeha-gateway&category=integration)
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg?owner=deWethouder&repository=ha-remeha-gateway&category=integration)](https://my.home-assistant.io/redirect/hacs_repository/?owner=deWethouder&repository=ha-remeha-gateway&category=integration)
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=remeha_gateway)
-[![Remeha.tapp](https://img.shields.io/badge/ESP32-Remeha.tapp-176a98?logo=espressif)](https://github.com/RPJacobs/ha-remeha-gateway/releases/latest/download/Remeha.tapp)
+[![Remeha.tapp](https://img.shields.io/badge/ESP32-Remeha.tapp-176a98?logo=espressif)](https://github.com/deWethouder/ha-remeha-gateway/releases/latest/download/Remeha.tapp)
 
-[Home Assistant ZIP](https://github.com/RPJacobs/ha-remeha-gateway/releases/latest/download/remeha_gateway.zip) · [ESP32 .tapp](https://github.com/RPJacobs/ha-remeha-gateway/releases/latest/download/Remeha.tapp) · [HA + ESP32 ZIP](https://github.com/RPJacobs/ha-remeha-gateway/releases/latest/download/Remeha-Gateway.zip) · [SHA-256](https://github.com/RPJacobs/ha-remeha-gateway/releases/latest/download/SHA256SUMS.txt) · [Releases](https://github.com/RPJacobs/ha-remeha-gateway/releases)
+[Home Assistant ZIP](https://github.com/deWethouder/ha-remeha-gateway/releases/latest/download/remeha_gateway.zip) · [ESP32 .tapp](https://github.com/deWethouder/ha-remeha-gateway/releases/latest/download/Remeha.tapp) · [HA + ESP32 ZIP](https://github.com/deWethouder/ha-remeha-gateway/releases/latest/download/Remeha-Gateway.zip) · [SHA-256](https://github.com/deWethouder/ha-remeha-gateway/releases/latest/download/SHA256SUMS.txt) · [Releases](https://github.com/deWethouder/ha-remeha-gateway/releases)
 
 **Start with compatibility.** The reference system is a Calenta 40L with PCU-03 P5. [25 DDR profiles](docs/profiles.md) are mapped. Other types were tested with simulated data only. This is an independent community project. It does not support Avanta, MCBA or every Remeha bus.
 
-[Developer wiki · DDR protocol and MQTT API](https://github.com/RPJacobs/ha-remeha-gateway/wiki)
+[Developer wiki · DDR protocol and MQTT API](https://github.com/deWethouder/ha-remeha-gateway/wiki)
 
 ## 1. Prepare the ESP32
 Other ESP32 boards can work if their Tasmota build supports Berry, MQTT, the filesystem, the required cryptography and a free UART. The example uses an ESP32-WROOM-32 with Tasmota 16.0.0.8. Check pin availability and supply requirements. ESP8266 cannot run this Berry app. [Tasmota Berry](https://tasmota.github.io/docs/Berry-Introduction/)
@@ -46,13 +46,13 @@ The [Calenta 40L manual, §6.5.7, p. 45](https://documentation.remeha.nl/wp-cont
 
 1. Back up Tasmota and your existing gateway. Stop any other serial client. Use a protected network, authenticated broker and restricted access to the Tasmota interface. The local controls have no separate PIN.
 2. Connect Tasmota to the same MQTT broker as Home Assistant. Set a unique **Topic**, for example `boiler_main`. Use letters, digits, underscores or hyphens.
-3. Download [Remeha.tapp](https://github.com/RPJacobs/ha-remeha-gateway/releases/latest/download/Remeha.tapp). Upload it unchanged to the root of **Tools → Manage File System** and restart the ESP32. This is a Berry app, not a firmware image.
+3. Download [Remeha.tapp](https://github.com/deWethouder/ha-remeha-gateway/releases/latest/download/Remeha.tapp). Upload it unchanged to the root of **Tools → Manage File System** and restart the ESP32. This is a Berry app, not a firmware image.
 4. Open the Tasmota main menu. Check the detected model, firmware, flow temperature and pressure before enabling controls. An unknown profile remains read-only.
 
 ## 2. Install Home Assistant
 
 1. Configure MQTT and Recorder in Home Assistant. This release targets Home Assistant 2026.12 or newer.
-2. Use **Open in HACS** above. If prompted, add `https://github.com/RPJacobs/ha-remeha-gateway` as a custom **Integration** repository. Download **Remeha Gateway** and restart Home Assistant. For manual installation, extract the Home Assistant ZIP directly into `config/custom_components/remeha_gateway/` so that folder contains `manifest.json`.
+2. Use **Open in HACS** above. If prompted, add `https://github.com/deWethouder/ha-remeha-gateway` as a custom **Integration** repository. Download **Remeha Gateway** and restart Home Assistant. For manual installation, extract the Home Assistant ZIP directly into `config/custom_components/remeha_gateway/` so that folder contains `manifest.json`.
 3. Use **Add integration** above, or select **Settings → Devices & services → Add integration → Remeha Gateway**. Enter the exact Tasmota Topic. Repeat for each gateway.
 4. Monitoring works without a pairing file. To allow user settings from HA, copy just the displayed public key as one plain-text line into `remeha.pub` in the ESP32 filesystem root. Restart the ESP32 and enable user controls in HA. Save the public key during setup if you plan to pair later. Never share private keys.
 
