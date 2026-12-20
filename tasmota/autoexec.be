@@ -975,7 +975,10 @@ class Calenta
     self.sent_token=self.challenge
     self.sent_hex=self.status_hex
     self.force_sync=false
-    self.pulse=tasmota.millis(6000)
+    # Status changes must not postpone periodic service freshness updates.
+    if heartbeat || full
+      self.pulse=tasmota.millis(6000)
+    end
   end
   def response(data)
     webserver.content_open(200,"application/json")
@@ -1084,4 +1087,4 @@ class Calenta
 end
 var gateway=Calenta("/ca-tx-")
 gateway.start()
-print("Remeha Gateway 1.3.0 started")
+print("Remeha Gateway 1.3.1 started")

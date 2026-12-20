@@ -1,10 +1,10 @@
-## 1.3.0 · MQTT discovery
+## 1.3.1 · Tasmota MQTT heartbeat fix
 
-**English** · Automatic discovery for multiple ESP32 gateways. Set a unique Tasmota Topic per boiler and confirm each discovery in Home Assistant. Update both packages. [Wiring and soldering guide](https://github.com/deWethouder/ha-remeha-gateway#solder-the-esp32-cable).
+**English** · Frequent status changes could postpone periodic snapshots indefinitely, causing Home Assistant to show stale boiler service data. The gateway now keeps its six-second heartbeat during status changes. To apply this fix, update `Remeha.tapp` on the ESP32 and restart Tasmota. The Home Assistant integration code is unchanged.
 
-**Nederlands** · Automatische herkenning van meerdere gateways. Geef elke ESP32 een eigen topic en bevestig het apparaat in Home Assistant. Werk beide pakketten bij. [Soldeerhandleiding](https://github.com/deWethouder/ha-remeha-gateway/blob/main/README.nl.md).
+**Nederlands** · Bij veel statuswijzigingen konden periodieke MQTT-berichten uitblijven, waardoor servicegegevens in Home Assistant verouderden. De gateway blijft nu ook bij statuswijzigingen om de zes seconden een periodiek bericht sturen. Werk `Remeha.tapp` op de ESP32 bij en herstart Tasmota. De code van de Home Assistant-integratie is gelijk gebleven.
 
-**Deutsch** · Automatische Erkennung mehrerer Gateways. Pro Gerät ein eigenes MQTT-Topic verwenden und die Erkennung in Home Assistant bestätigen. Beide Pakete aktualisieren. [Lötanleitung](https://github.com/deWethouder/ha-remeha-gateway/blob/main/README.de.md).
+**Deutsch** · Häufige Statusänderungen konnten die regelmäßigen MQTT-Meldungen so lange verzögern, dass Home Assistant veraltete Servicedaten anzeigte. Das Gateway behält jetzt auch bei Statusänderungen den Sechs-Sekunden-Takt bei. Für die Korrektur `Remeha.tapp` auf dem ESP32 aktualisieren und Tasmota neu starten. Der Code der Home-Assistant-Integration ist unverändert.
 
 ## English
 
