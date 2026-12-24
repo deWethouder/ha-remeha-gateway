@@ -28,7 +28,7 @@ def build():
         if p.suffix=='.json':json.loads(p.read_text())
         ha.append((p,p.relative_to(HA).as_posix()))
     assert 'manifest.json' in archive('remeha_gateway.zip',ha,zipfile.ZIP_DEFLATED)
-    app=[(APP/n,n) for n in ('autoexec.be','home.html','settings.html','monitor.html')]
+    app=[(APP/n,n) for n in ('autoexec.be','home.html','settings.html','monitor.html','hardware.html')]
     text=(APP/'autoexec.be').read_text()
     assert 'Remeha.tapp#' in text and 'remeha.pub' in text and not re.search(r'[a-fA-F0-9]{100}',text)
     archive('Remeha.tapp',app,zipfile.ZIP_STORED)

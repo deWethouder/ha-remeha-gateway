@@ -27,6 +27,14 @@ body>div:has(>#caHome){width:min(590px,calc(100vw - 24px));min-width:0!important
 #caHome .metric b{display:block;margin-top:3px;font-size:15px;font-weight:500;white-space:nowrap}
 #caHome .section svg{width:16px;height:16px;color:#dedede}
 @media(max-width:400px){#caHome{padding:7px}#caHome .head{padding:9px}#caHome .metric{gap:6px;padding:7px 5px}#caHome .metric svg{width:16px}#caHome .metric span{font-size:11px}#caHome .summary{font-size:11px}#caHome .brand{font-size:11px}#caHome .summary small{letter-spacing:.5px}}
+#l1 table[hidden],#l1 tr[hidden],#caOT[hidden],#caOtWarn[hidden]{display:none!important}
+#caOT .section small{margin-left:auto;font-size:11px;color:#8eddb7;font-weight:600}
+#caOT .section small.warn,#caOtWarn{color:#ffb476}
+#caOT details{padding:9px 3px 0;font-size:12px;color:#ccc;line-height:1.55}
+#caOT summary{cursor:pointer;color:#bbb}
+#caOtCodes{padding-top:6px;overflow-wrap:anywhere}
+#caOtWarn{margin-top:8px;padding:8px;background:#372617;border-radius:8px}
+#caOT .metric div{min-width:0;overflow-wrap:anywhere}
 </style>
 <div id="caHome">
 <div class="head"><div class="brand">LIVE METINGEN<span id="caLink">Verbinden…</span></div>
@@ -50,8 +58,66 @@ const paths=[
 'M2 8h13a6 6 0 0 1 6 6v2h-5v-2a1 1 0 0 0-1-1H2ZM8 8V4m-3 0h6M18 19v2',
 'M14 2 5 14h6l-1 8 9-13h-6Z'];
 const icon=i=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>';
-const entries=[['Waterdruk','pressure',' bar',2,0],['Aanvoer / retour Δ','temperature_difference',' °C',2,1],['Pomp','pump_speed','%',0,2],['Ventilator','fan_speed',' rpm',0,3],['Aan/uit-vraag','ch_demand','',0,4],['Warmwatervraag','dhw_demand','',0,5],['Branderautomaat','boiler_temperature',' °C',1,6],['Boilervat','cylinder_temperature',' °C',1,7],['CV-setpoint','ch_setpoint',' °C',1,4],['Tapwater-setpoint','dhw_setpoint',' °C',1,7],['Tapwaterdebiet','dhw_flow_rate',' L/min',2,8],['Ionisatiestroom','ionisation_current',' µA',1,9]];
-id('Grid').innerHTML=['Ketelstatus','Temperaturen'].map((name,g)=>'<div class="section">'+icon(g?6:0)+name+'</div><div class="cards">'+entries.slice(6*g,6*g+6).map(([label,key,u,d,i])=>'<div class="metric">'+icon(i)+'<div><span>'+label+'</span><b id="ca'+key+'">—</b></div></div>').join('')+'</div>').join('');
+const entries=[['Waterdruk','pressure',' bar',2,0],['Aanvoer / retour Δ','temperature_difference',' °C',2,1],['Pomp','pump_speed','%',0,2],['Ventilator','fan_speed',' rpm',0,3],['Aan/uit-vraag','ch_demand','',0,4],['OT-vraag','modulating_demand','',0,4],['Warmwatervraag','dhw_demand','',0,5],['Vlam','flame_detected','',0,4],['Branderautomaat','boiler_temperature',' °C',1,6],['Boilervat','cylinder_temperature',' °C',1,7],['CV-setpoint','ch_setpoint',' °C',1,4],['Tapwater-setpoint','dhw_setpoint',' °C',1,7],['Tapwaterdebiet','dhw_flow_rate',' L/min',2,8],['Ionisatiestroom','ionisation_current',' µA',1,9]];
+id('Grid').innerHTML=['Ketelstatus','Temperaturen'].map((name,g)=>'<div class="section">'+icon(g?6:0)+name+'</div><div class="cards">'+entries.slice(g?8:0,g?14:8).map(([label,key,u,d,i])=>'<div class="metric">'+icon(i)+'<div><span>'+label+'</span><b id="ca'+key+'">—</b></div></div>').join('')+'</div>').join('');
+const otHost=document.getElementById('l1');
+if(otHost){
+ const group=document.createElement('section');
+ group.id='caOT';group.hidden=true;
+ id('Grid').children[2].before(group);
+ const items=[['CV-bedrijf','cv',0],['Modulatie','mod',4],['Aanvoer gevraagd','set',6],['Aanvoer gemeten','temp',6],['Tapwater','water',5],['Tapwaterdoel','dhw',7]];
+ group.innerHTML='<div class="section">'+icon(4)+'OpenTherm <small id="caOtLink"></small></div><div class="cards">'+items.map(([name,key,i])=>'<div class="metric">'+icon(i)+'<div><span>'+name+'</span><b id="caOt'+key+'">—</b></div></div>').join('')+'</div><div id="caOtWarn" role="status" hidden></div><details><summary>OT-diagnose</summary><div id="caOtCodes"></div></details>';
+ const state=id('OtLink'),warn=id('OtWarn'),codes=id('OtCodes');
+ let last=0;
+ function put(key,v,active=false){
+  const node=id('Ot'+key);
+  node.textContent=v;
+  node.closest('.metric').classList.toggle('active',active);
+ }
+ function lost(label){
+  state.className='warn';state.textContent=label;
+  for(const [,key] of items)put(key,'—');
+  codes.textContent='Geen actuele gegevens';warn.hidden=true;
+ }
+ const cel=v=>v&&/^-?[0-9]+$/.test(v)?v+' °C':'—';
+ function updateOT(){
+  const data=new Map();
+  const names=/^(OpenTherm status|Std\/OEM Fault Codes|OEM Diagnostic Code|Hot Water Setpoint|Flame Modulation|Boiler2? Temp\/Setpnt|Central Heating(?: 2)? is ACTIVE|Hot Water is (?:Enabled|ACTIVE)|Flame is ACTIVE|Cooling is (?:Enabled|ACTIVE)|Diagnostic Indication)$/;
+  const rows=Array.from(otHost.querySelectorAll('tr'));
+  if(!rows.some(r=>r.cells[0]?.textContent.trim()==='OpenTherm status'))return;
+  for(const row of rows){
+   const key=row.cells[0]?.textContent.trim();
+   if(names.test(key)){
+    data.set(key,row.cells[1]?.textContent.trim()||'');
+    row.hidden=true;
+   }
+  }
+  for(const table of otHost.querySelectorAll('table')){
+   if(table.querySelector('tr[hidden]')&&![...table.rows].some(r=>!r.hidden&&r.textContent.trim()))table.hidden=true;
+  }
+  last=Date.now();group.hidden=false;
+  const bus=data.get('OpenTherm status')||'';
+  if(!/^(READY|BUSY)\b/.test(bus)){lost(bus.split(' ')[0]||'Geen verbinding');return}
+  state.className='';state.textContent='● Verbonden';
+  const cv=data.has('Central Heating is ACTIVE'),tap=data.has('Hot Water is ACTIVE'),fire=data.has('Flame is ACTIVE');
+  const [temp,set]=(data.get('Boiler Temp/Setpnt')||'').split(/\s*\/\s*/);
+  const mod=data.get('Flame Modulation');
+  put('cv',cv?'Actief':'Uit',cv);put('mod',mod?mod+'%':'—',fire);
+  put('set',cel(set));put('temp',cel(temp));
+  put('water',tap?'Actief':data.has('Hot Water is Enabled')?'Stand-by':'Uit',tap);
+  put('dhw',cel(data.get('Hot Water Setpoint')));
+  const fault=data.get('Std/OEM Fault Codes')||'—',diag=data.get('OEM Diagnostic Code')||'—';
+  const notes=['Bus '+bus,'Storing / OEM '+fault,'Diagnose '+diag,'Vlam '+(fire?'aan':'uit')];
+  for(const [k,n] of [['Central Heating 2 is ACTIVE','CV 2 actief'],['Boiler2 Temp/Setpnt','CV 2 gemeten / doel'],['Cooling is Enabled','Koeling beschikbaar'],['Cooling is ACTIVE','Koeling actief']])if(data.has(k))notes.push(n+' '+data.get(k));
+  codes.textContent=notes.join(' · ');
+  warn.hidden=!(data.has('Diagnostic Indication')||parseInt(fault,10)>0);
+  warn.textContent=warn.hidden?'':'Controleer de ketel · storing / OEM '+fault+' · diagnose '+diag;
+ }
+ new MutationObserver(updateOT).observe(otHost,{childList:true,subtree:true});
+ updateOT();
+ setInterval(()=>{if(last&&Date.now()-last>15000)lost('Geen actuele meting')},5000);
+}
+
 const fmt=(n,d=1,u=' °C')=>Number.isFinite(n)?n.toLocaleString('nl-NL',{minimumFractionDigits:d,maximumFractionDigits:d})+u:'—';
 const signals={"requested_power": "Gewenst maximumvermogen", "modulating_demand": "Modulerende warmtevraag", "ignition_active": "Ontsteking actief", "gas_valve_open": "Gasklep open", "pump_running": "Circulatiepomp actief", "dhw_eco": "Tapwater in ecostand", "modulating_controller": "Modulerende regelaar", "frost_protection": "Vorstbeveiliging actief", "dhw_blocked": "Tapwater geblokkeerd", "legionella_cycle": "Legionellaprogramma actief", "blocking_contact": "Blokkeercontact gesloten", "release_contact": "Vrijgavecontact gesloten", "tap_contact": "Tapschakelaar gesloten", "gas_pressure_contact": "Minimumgasdrukcontact gesloten", "ch_enabled": "Cv-vrijgave", "dhw_enabled": "Tapwatervrijgave", "external_diverter_contact": "Externe driewegklep · contact gesloten", "external_gas_contact": "Externe gasklep · contact gesloten", "cylinder_pump_contact": "Boilerpomp · contact gesloten", "external_ch_pump": "Externe cv-pomp · aanstuursignaal", "status_contact": "Meldrelais · contact gesloten", "ot_smart_power": "OpenTherm Smart Power", "hru_contact": "WTW · contact gesloten"},details=document.createElement('details');
 details.style.cssText='margin-top:12px;border-top:1px solid #444;padding:12px 2px 3px';

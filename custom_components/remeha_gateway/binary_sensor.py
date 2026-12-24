@@ -6,6 +6,8 @@ from .entity import BoilerEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    from .opentherm import subscribe
+    await subscribe(hass, entry, async_add_entities, 'binary_sensor')
     from .analysis import Link
     async_add_entities([Link(entry)])
     if entry.runtime_data.generic:

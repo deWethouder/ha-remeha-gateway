@@ -1,0 +1,33 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Remeha · Aansluitingen</title>
+<style>body{background:#141414;color:#eee;font:16px/1.45 system-ui;max-width:480px;margin:6vh auto;padding:0 16px}h1{font-size:24px}h2{font-size:17px;color:#eac18b;margin:0}section{border:1px solid #444;border-radius:14px;background:#212121;padding:16px;margin:16px 0}label{display:block;margin:10px 0}select,button{box-sizing:border-box;width:100%;margin-top:5px;border:none;border-radius:7px;padding:12px;font:inherit;color:white;background:#444}button{background:#216ba5;cursor:pointer}button:disabled{opacity:.5}a{color:#91ceff}small{color:#ccc}output{display:block;margin-top:12px;color:#ffda8b}#live{color:#91e2be}</style>
+<a href="/">‹ Remeha</a><h1>Aansluitingen</h1>
+<section><h2>OpenTherm</h2><p id="ot">Controleren…</p><small>Automatisch herkend via de pinnen en de driver in Tasmota. De busverbinding wordt apart gecontroleerd door de driver.</small></section>
+<section><h2>Recom · X13</h2><p id="live" role="status"></p><small id="active"></small><button id="test">Verbinding controleren</button></section>
+<section><h2>Recom instellen</h2><label>RX · ontvangt van de ketel<select id="rx"></select></label><label>TX · zendt naar de ketel<select id="tx"></select></label>
+<small>Kies alleen pinnen die op je print vrij zijn. Controleer de bedrading. De wijziging gaat in bij de volgende herstart van de ESP.</small>
+<button id="save" disabled>GPIO’s opslaan</button><output id="msg"></output></section>
+<script>
+const $=id=>document.getElementById(id);
+let cfg;
+function check(){$('save').disabled=!cfg||!$('rx').value||!$('tx').value||$('rx').value===$('tx').value}
+async function load(reset){
+ try{
+ const r=await fetch('/recom-state',{cache:'no-store'});cfg=await r.json();
+ const s=cfg.saved||cfg;
+ $('ot').textContent=cfg.ot?'Driver actief · RX '+cfg.otrx+' / TX '+cfg.ottx:cfg.otrx==null&&cfg.ottx==null?'Geen OpenTherm geconfigureerd':'Controleer OT-pinnen en firmware';
+ $('live').textContent=cfg.error||(cfg.online?'Verbonden · '+cfg.model:'Geen recent geldig antwoord');
+ $('active').textContent=cfg.arch+' · '+(cfg.error?'UART uit':'RX '+cfg.rx+' / TX '+cfg.tx)+' · 9600 baud · 8N1';
+ if(reset)for(const k of ['rx','tx']){$(k).replaceChildren(new Option('Kies GPIO',''),...cfg.choices.map(p=>new Option('GPIO '+p,p)));$(k).value=s[k];$(k).onchange=check}
+ if(s.rx!==cfg.rx||s.tx!==cfg.tx||cfg.error&&cfg.saved)$('msg').textContent='Opgeslagen keuze wordt actief na herstart.';
+ check()
+ }catch(e){cfg=null;$('live').textContent='Gateway onbereikbaar';check()}
+}
+$('test').onclick=()=>load(false);
+$('save').onclick=async()=>{
+ if(!confirm('Recom opslaan op RX '+$('rx').value+' en TX '+$('tx').value+'?'))return;
+ $('save').disabled=true;
+ try{const r=await fetch('/recom-save',{method:'POST',body:new URLSearchParams({rx:$('rx').value,tx:$('tx').value,token:cfg.token})});
+ $('msg').textContent=(await r.json()).saved?'Opgeslagen. Herstart de ESP om toe te passen.':'Niet opgeslagen. Controleer de pinnen en probeer opnieuw.';await load(true)}
+ catch(e){$('msg').textContent='Geen bevestiging. Laad de pagina opnieuw.'}
+};load(true)
+</script></html>

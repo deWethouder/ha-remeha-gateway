@@ -14,6 +14,23 @@ Lokale Überwachung und Bedienung von Remeha-Heizgeräten über MQTT. Der ESP32 
 
 [Entwickler-Wiki · DDR-Protokoll und MQTT-API](https://github.com/deWethouder/ha-remeha-gateway/wiki)
 
+## Aufbau wählen · v1.4.0
+
+Beide Varianten verwenden **dieselbe `Remeha.tapp` und dieselbe HA-Integration**. Recom und MQTT sind für beide erforderlich. Das Anschlussbild zeigt den klassischen ESP32.
+
+| Variante | ESP32 | Home Assistant |
+|---|---|---|
+| 1 · Nur Recom | Vorhandenen Thermostat beibehalten. OT-Pins frei lassen. | Kesseldaten, Diagnose und unterstützte Benutzereinstellungen über Recom. Keine zusätzlichen OT-Entitäten. |
+| 2 · Recom mit OpenTherm | Geeignete OT-Schnittstelle und Tasmota mit OpenTherm-Treiber verwenden. Bei Datenempfang erscheint OpenTherm unter Ketelstatus auf der Calenta-40L-Seite. | Zusätzliche OT-Sensoren am selben Gerät für gemeldete Werte wie Vorlauf, Rücklauf, Modulation, Flamme und Störungen. Nur Lesezugriff. |
+
+**Recom einrichten.** Nach der Installation **Recom en OpenTherm** (`/recom`) öffnen. Vorgaben sind RX 16 / TX 17 beim ESP32 und RX 39 / TX 38 beim ESP32-S3. Reservierte Pins einschließlich PSRAM prüfen. Zwei freie Pins wählen, speichern, neu starten und Kesseltyp und Live-Daten prüfen. Die Seite bleibt auch bei fehlgeschlagener Erkennung erreichbar. Die App speichert die Auswahl in `/remeha-pins.json` und sendet keine Testdaten über beliebige Pins.
+
+**OpenTherm einrichten.** Geeignete Schnittstelle und nur einen Regler am Kesseleingang verwenden. Den Bus niemals direkt mit GPIO verbinden. OT RX und TX gemäß Schnittstellendokumentation in Tasmota einstellen. Die App erkennt Pins und Treiber automatisch. Busverkehr gesondert prüfen. Mit `TelePeriod 30` und `SensorRetain 0` muss `tele/<topic>/SENSOR` das Objekt `OPENTHERM` mit `conn` enthalten. Nach 95 Sekunden ohne neue Daten sind die Messwerte nicht verfügbar. Ein externer Regler kann optional Wärmebedarf über `tele/<topic>/OTCONTROL` melden (65 Sekunden gültig).
+
+**Regelung.** Die App zeigt OT-Daten an und HA liest sie aus. Ein Heizungsregler bleibt erforderlich. Tasmota-Firmware, Ausfallschutz und vorausschauende Raumregelung sind separate Komponenten. Der Vorlaufsollwert kann bei ausgeschalteter Heizung sichtbar bleiben. Heizbetrieb und Flamme getrennt prüfen.
+
+**Update.** ESP-Dateisystem und HA sichern. App ersetzen, Integration aktualisieren und MQTT-Topic sowie Identität beibehalten. Bei Hardwaretausch zuerst das alte Gerät ausschalten, dann die [optionale Gateway-ID](docs/release.md) übernehmen.
+
 ## ESP32 einrichten
 Andere ESP32-Boards sind mit einer Tasmota-Version mit Berry, MQTT, Dateisystem, benötigter Kryptografie und freier UART möglich. Das Beispiel nutzt einen ESP32-WROOM-32 mit Tasmota 16.0.0.8. Pinbelegung und Versorgung prüfen. Diese Berry-App läuft nicht auf dem ESP8266. [Tasmota Berry](https://tasmota.github.io/docs/Berry-Introduction/)
 

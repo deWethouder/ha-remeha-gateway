@@ -98,7 +98,125 @@ class CalentaGuard
     end
   end
 end
+import gpio
+class RecomPins
+  var rx,tx,choices,ot,otrx,ottx,reason,filename,nonce,arch
+  def detect()
+    self.ot=false
+    self.otrx=nil
+    self.ottx=nil
+    if gpio.pin_used(166) self.otrx=gpio.pin(166) end
+    if gpio.pin_used(167) self.ottx=gpio.pin(167) end
+    if self.otrx!=nil && self.ottx!=nil && self.otrx!=self.ottx
+      try
+        var info=tasmota.cmd("ot_ch",true)
+        self.ot=isinstance(info,map) && info.contains("ot_ch")
+      except ..
+        self.ot=false
+      end
+    end
+  end
+  def valid(a,b)
+    return type(a)=="int" && type(b)=="int" && a!=b && self.choices.find(a)!=nil && self.choices.find(b)!=nil && gpio.get_pin_type(a)==0 && gpio.get_pin_type(b)==0
+  end
+  def readfile(name)
+    var f=open(name,"r")
+    var raw=f.read(129)
+    f.close()
+    assert(size(raw)<=128)
+    var data=json.load(raw)
+    assert(isinstance(data,map) && data["arch"]==self.arch && self.valid(data["rx"],data["tx"]))
+    return data
+  end
+  def init(name)
+    self.filename=name
+    self.arch=tasmota.arch()
+    self.choices=[]
+    self.detect()
+    var candidates=[]
+    if self.arch=="esp32s3"
+      candidates=[1,2,4,5,6,7,8,9,10,11,12,14,15,16,17,18,21,38,39,40,41,42,47]
+      self.rx=39 self.tx=38
+    elif self.arch=="esp32"
+      candidates=[4,13,14,16,17,18,19,21,22,23,25,26,27,32,33]
+      self.rx=16 self.tx=17
+    else
+      self.reason="Niet ondersteund ESP-type"
+      return
+    end
+    for p:candidates
+      if gpio.get_pin_type(p)==0 && p!=self.otrx && p!=self.ottx self.choices.push(p) end
+    end
+    if path.exists(name)
+      try
+        var cfg=self.readfile(name)
+        self.rx=cfg["rx"] self.tx=cfg["tx"]
+      except ..
+        self.reason="Controleer de opgeslagen GPIO-keuze"
+      end
+    end
+    if !self.valid(self.rx,self.tx) self.reason="GPIO bezet of ongeldig" end
+  end
+  def save(a,b)
+    if !self.valid(a,b) return false end
+    var tmp=self.filename+".tmp"
+    var f=open(tmp,"w")
+    f.write(json.dump({"arch":self.arch,"rx":a,"tx":b}))
+    f.close()
+    var v=self.readfile(tmp)
+    assert(v["rx"]==a && v["tx"]==b)
+    path.rename(tmp,self.filename)
+    var check=self.readfile(self.filename)
+    return check["rx"]==a && check["tx"]==b
+  end
+end
+
+
 class Calenta
+  var pins
+  def hardware()
+    if !webserver.check_privileged_access() return end
+    var file=open("/Remeha.tapp#hardware.html","r")
+    webserver.content_open(200,"text/html")
+    while true
+      var chunk=file.read(768)
+      if size(chunk)==0 break end
+      webserver.content_send(chunk)
+    end
+    file.close()
+    webserver.content_close()
+  end
+  def hw_state()
+    if !webserver.check_privileged_access() return end
+    var p=self.pins
+    p.detect()
+    if p.nonce==nil p.nonce=crypto.random(16).tohex() end
+    var saved=nil
+    try
+      if path.exists(p.filename) saved=p.readfile(p.filename) end
+    except .. end
+    var live=self.known && self.last_ok!=nil && self.age(self.last_ok)>=0 && self.age(self.last_ok)<5 && self.fault==nil
+    self.response({"arch":p.arch,"rx":p.rx,"tx":p.tx,"saved":saved,"choices":p.choices,"ot":p.ot,"otrx":p.otrx,"ottx":p.ottx,"error":p.reason,"online":live,"model":self.model,"token":p.nonce})
+  end
+  def hw_save()
+    if !webserver.check_privileged_access() return end
+    var p=self.pins
+    var ok=false
+    try
+      if p.nonce!=nil && webserver.arg("token")==p.nonce && self.active==nil && size(self.queue)==0 && !self.halted && self.stage==nil
+        var a=webserver.arg("rx")
+        var b=webserver.arg("tx")
+        if str(int(a))==a && str(int(b))==b
+          ok=p.save(int(a),int(b))
+          if ok p.nonce=nil end
+        end
+      end
+    except .. as err,msg
+      print("Recom config rejected",err)
+    end
+    self.response({"saved":ok})
+  end
+
   var uart, pending, rx, deadline, next_poll, next_pages, block, image
   var status_hex, status, params, last_ok, last_params, errors, fault, last_publish, sent_params, saved, backup_error
   var queue, active, first, recent, session, limit
@@ -745,7 +863,7 @@ class Calenta
     var age = self.age(self.last_ok)
     var pa = self.age(self.last_params)
     var live = !self.halted && !self.uncertain && age != nil && age >= 0 && age < 15 && self.fault == nil
-    return {"gateway_id":self.gateway_id,"model":self.model,"family":self.family,"id":self.device,"status_reads":self.reads,"interval_ms":self.interval,"changed_messages":self.packets,"journal":self.journal.last,"blocked":self.journal.locked && self.active==nil,
+    return {"gateway_id":self.gateway_id,"gateway_source":self.gateway_source,"model":self.model,"family":self.family,"id":self.device,"status_reads":self.reads,"interval_ms":self.interval,"changed_messages":self.packets,"journal":self.journal.last,"blocked":self.journal.locked && self.active==nil,
       "block_reason":self.active==nil ? self.journal.reason : nil,
       "session":self.session,"waiting":size(self.queue),"active":self.active,"read_only":!self.readyFlag(),"rw":self.home_unit ? "P1-P8" : self.model,"uncertain":self.uncertain,"halted":self.halted,"service_unconfirmed":self.service || (self.halted && self.uncertain),"phase":self.stage,"online":live,"age_s":age,"parameters_age_s":pa,
       "backup_error":self.backup_error,"backup_ok":self.saved!=nil && self.backup_error==nil,
@@ -764,18 +882,46 @@ class Calenta
     mqtt.publish("tele/"+self.scan_topic+"/remeha_gateway",json.dump(msg),false)
     self.announce_due=tasmota.millis(60000)
   end
-  def scan_start()
+  var gateway_source
+  def load_gateway_id(filename,mac)
     import string
-    var mac=tasmota.wifi().find("mac","")
-    if size(mac)==17 self.gateway_id=string.toupper(string.replace(mac,":","")) end
+    self.gateway_id=string.toupper(string.replace(mac,":",""))
+    if size(self.gateway_id)!=12 self.gateway_id=nil end
+    self.gateway_source="wifi"
+    try
+      if !path.exists(filename) return end
+      var f=open(filename,"r")
+      var raw=f.read(513)
+      f.close()
+      assert(size(raw)<=512)
+      var cfg=json.load(raw)
+      assert(isinstance(cfg,map))
+      var gid=string.toupper(cfg["gateway_id"])
+      assert(size(gid)==12 && gid!="000000000000" && gid!="FFFFFFFFFFFF")
+      for i:0..11
+        assert(string.find("0123456789ABCDEF",gid[i..i])>=0)
+      end
+      if cfg["topic"]!=self.scan_topic
+        self.gateway_source="wifi_topic_mismatch"
+        return
+      end
+      self.gateway_id=gid
+      self.gateway_source="config"
+    except .. as e,msg
+      self.gateway_source="wifi_invalid_config"
+      print("Remeha: invalid gateway config, using WiFi MAC")
+    end
+  end
+  def scan_start()
     self.home_unit=false
     self.known=false
     self.scan_due=tasmota.millis(2500)
     self.scan_topic=tasmota.cmd("Topic").find("Topic","remeha")
+    self.load_gateway_id("/remeha-gateway.json",tasmota.wifi().find("mac",""))
     self.scan_err="Wachten op identificatie"
   end
   def scan_health()
-    return {"schema":1,"topic":self.scan_topic,"id":self.device,"online":false,"read_only":true,"error":self.scan_err}
+    return {"gateway_id":self.gateway_id,"gateway_source":self.gateway_source,"schema":1,"topic":self.scan_topic,"id":self.device,"online":false,"read_only":true,"error":self.scan_err}
   end
   def scan_reset(reason)
     self.scan_err=reason
@@ -894,6 +1040,7 @@ class Calenta
     if self.uart.write(q) != size(q) self.fail("uart") end
   end
   def every_100ms()
+    if self.uart==nil return end
     try
       self.tick()
     except .. as e,msg
@@ -975,10 +1122,7 @@ class Calenta
     self.sent_token=self.challenge
     self.sent_hex=self.status_hex
     self.force_sync=false
-    # Status changes must not postpone periodic service freshness updates.
-    if heartbeat || full
-      self.pulse=tasmota.millis(6000)
-    end
+    if heartbeat || full self.pulse=tasmota.millis(6000) end
   end
   def response(data)
     webserver.content_open(200,"application/json")
@@ -1038,6 +1182,7 @@ class Calenta
     end
     webserver.content_send("<script>(()=>{const a=document.querySelector('h3'),b=document.querySelector('h2'),n='"+name+"';if(a)a.textContent='"+info+"'.replace('_',' ');if(b)b.textContent=n;document.title=n})()</script>")
     if !self.home_unit
+      webserver.content_send("<form action='/recom'><button>Recom en OpenTherm</button></form>")
       webserver.content_send("<form action='/calenta'><button>Remeha · Toestel en meetwaarden</button></form>")
       return
     end
@@ -1049,6 +1194,7 @@ class Calenta
     end
     page.close()
     webserver.content_send("<form action='/calenta' method='get'><button>Calenta-instellingen wijzigen</button></form>")
+    webserver.content_send("<form action='/recom'><button>Recom en OpenTherm</button></form>")
   end
   def serve()
     if !webserver.check_privileged_access() return end
@@ -1058,8 +1204,17 @@ class Calenta
     webserver.content_close()
   end
   def start()
-    self.uart = serial(16,17,9600,serial.SERIAL_8N1)
     self.scan_start()
+    self.pins=RecomPins("/remeha-pins.json")
+    if self.pins.reason==nil
+      try
+        self.uart=serial(self.pins.rx,self.pins.tx,9600,serial.SERIAL_8N1)
+        if self.uart==nil self.pins.reason="UART niet beschikbaar" end
+      except ..
+        self.pins.reason="UART niet beschikbaar"
+      end
+    end
+    if self.pins.reason!=nil self.scan_err=self.pins.reason end
     tasmota.add_driver(self)
     mqtt.subscribe(self.scan_topic+"/request",def(topic,idx,payload,raw)
       try
@@ -1077,6 +1232,9 @@ class Calenta
     end)
   end
   def web_add_handler()
+    webserver.on("/recom", /-> self.hardware(), webserver.HTTP_GET)
+    webserver.on("/recom-state", /-> self.hw_state(), webserver.HTTP_GET)
+    webserver.on("/recom-save", /-> self.hw_save(), webserver.HTTP_POST)
     webserver.on("/calenta-service", /-> self.aux_web(), webserver.HTTP_GET)
     webserver.on("/calenta-live", /-> self.live(), webserver.HTTP_GET)
     webserver.on("/calenta", /-> self.local_page(), webserver.HTTP_GET)
@@ -1087,4 +1245,4 @@ class Calenta
 end
 var gateway=Calenta("/ca-tx-")
 gateway.start()
-print("Remeha Gateway 1.3.1 started")
+print("Remeha Gateway 1.4.0 started")

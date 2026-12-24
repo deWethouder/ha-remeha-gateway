@@ -15,6 +15,7 @@ jobs:
           persist-credentials: false
       - run: python3 tests/test_metrics.py
       - run: python3 tools/package.py
+      - run: python3 tests/test_opentherm.py
       - run: for file in custom_components/remeha_gateway/dashboard_assets/*.js; do node --input-type=module --check < "$file"; done
       - uses: actions/upload-artifact@v4
         with:

@@ -14,6 +14,23 @@ Local monitoring and user controls for Remeha boilers over MQTT. The ESP32 reads
 
 [Developer wiki · DDR protocol and MQTT API](https://github.com/deWethouder/ha-remeha-gateway/wiki)
 
+## Choose your setup · v1.4.0
+
+Both setups use **the same `Remeha.tapp` and Home Assistant ZIP**. Both require a working Recom serial connection and MQTT. The cable diagram below shows the classic ESP32 example.
+
+| Setup | ESP32 | Home Assistant |
+|---|---|---|
+| 1 · Recom only | Keep the existing thermostat. Leave the OT pins unassigned. | Boiler data, diagnostics and supported user settings via Recom. No extra OT entities. |
+| 2 · Recom + OpenTherm | Add a compatible OT interface and Tasmota with the OpenTherm driver. On the Calenta 40L page, OpenTherm appears below Ketelstatus when the driver reports data. | The same device gains read-only OT sensors for the values actually reported, including flow, return, modulation, flame and faults. |
+
+**Recom setup.** After installing the app, open **Recom en OpenTherm** (`/recom`). Defaults are RX 16 / TX 17 on ESP32 and RX 39 / TX 38 on ESP32-S3. Check board reservations including PSRAM before wiring. Select two free pins, save, restart and check the detected boiler and live data. The page remains available if identification fails. The app stores the choice in `/remeha-pins.json`. It never scans by transmitting on arbitrary pins.
+
+**OT setup.** Use a suitable OpenTherm interface and one controller on the boiler input. Never connect the bus directly to GPIO. Configure OT RX/TX in Tasmota according to your interface. The app checks the pin assignments and driver automatically. Verify live traffic separately. Use `TelePeriod 30`, `SensorRetain 0` and the standard `tele/<topic>/SENSOR` topic. Check for an `OPENTHERM` object with `conn`. HA expires stale telemetry after 95 seconds. A separate controller can supply optional demand data via `tele/<topic>/OTCONTROL` (65-second timeout).
+
+**Scope.** The app displays OT data. The HA integration reads OT telemetry. Neither package installs a thermostat, Tasmota firmware, a watchdog or a room prediction service. Keep a working heating controller. An OT setpoint can remain visible when heating is off. Check CV activity and flame separately.
+
+**Upgrade.** Back up the ESP filesystem and HA first. Replace the app and update the integration, retaining the MQTT topic and identity. For hardware replacement only, turn off the previous gateway before using [the optional identity override](docs/release.md).
+
 ## 1. Prepare the ESP32
 Other ESP32 boards can work if their Tasmota build supports Berry, MQTT, the filesystem, the required cryptography and a free UART. The example uses an ESP32-WROOM-32 with Tasmota 16.0.0.8. Check pin availability and supply requirements. ESP8266 cannot run this Berry app. [Tasmota Berry](https://tasmota.github.io/docs/Berry-Introduction/)
 

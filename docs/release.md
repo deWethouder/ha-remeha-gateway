@@ -1,28 +1,36 @@
-## 1.3.1 · Tasmota MQTT heartbeat fix
+## Remeha Gateway 1.4.0 · Optional OpenTherm
 
-**English** · Frequent status changes could postpone periodic snapshots indefinitely, causing Home Assistant to show stale boiler service data. The gateway now keeps its six-second heartbeat during status changes. To apply this fix, update `Remeha.tapp` on the ESP32 and restart Tasmota. The Home Assistant integration code is unchanged.
+**English** · One ESP32 app works with Recom alone or Recom plus OpenTherm. Configure the serial pins at `/recom`. The Calenta 40L view groups live OT measurements below boiler status. Home Assistant adds read-only OT sensors to the existing device as data arrives. The previous MQTT heartbeat fix is retained.
 
-**Nederlands** · Bij veel statuswijzigingen konden periodieke MQTT-berichten uitblijven, waardoor servicegegevens in Home Assistant verouderden. De gateway blijft nu ook bij statuswijzigingen om de zes seconden een periodiek bericht sturen. Werk `Remeha.tapp` op de ESP32 bij en herstart Tasmota. De code van de Home Assistant-integratie is gelijk gebleven.
+**Nederlands** · Eén ESP32-app voor Recom met en zonder OpenTherm. Stel de seriële pinnen in via `/recom`. Op de Calenta 40L-pagina staan de OT-kaarten onder Ketelstatus. Home Assistant voegt alleen-lezen OT-sensoren toe aan het bestaande apparaat zodra de meetgegevens binnenkomen.
 
-**Deutsch** · Häufige Statusänderungen konnten die regelmäßigen MQTT-Meldungen so lange verzögern, dass Home Assistant veraltete Servicedaten anzeigte. Das Gateway behält jetzt auch bei Statusänderungen den Sechs-Sekunden-Takt bei. Für die Korrektur `Remeha.tapp` auf dem ESP32 aktualisieren und Tasmota neu starten. Der Code der Home-Assistant-Integration ist unverändert.
+**Deutsch** · Eine ESP32-App für Recom mit und ohne OpenTherm. Die seriellen Pins lassen sich unter `/recom` einstellen. Die Calenta-40L-Ansicht zeigt OT-Messwerte unter dem Kesselstatus. Home Assistant ergänzt das bestehende Gerät um schreibgeschützte OT-Sensoren.
 
-## English
+### Downloads
 
-Remeha Gateway for ESP32 Tasmota and Home Assistant. Includes MQTT monitoring, automatic DDR profile selection, model-specific user controls and heating analysis. The reference device is a Calenta 40L PCU-03 P5. Other mapped profiles are simulation-tested only.
+- `Remeha.tapp` for the Tasmota filesystem. Keep this filename.
+- `remeha_gateway.zip` for Home Assistant or HACS.
+- `Remeha-Gateway.zip` contains both packages and documentation.
+- `SHA256SUMS.txt` provides checksums for all three downloads.
 
-[Install with HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=deWethouder&repository=ha-remeha-gateway&category=integration) · [Add integration after restart](https://my.home-assistant.io/redirect/config_flow_start/?domain=remeha_gateway) · [English guide](https://github.com/deWethouder/ha-remeha-gateway#readme)
+### Upgrade and compatibility
 
-- **Remeha.tapp** — upload unchanged to the ESP32 filesystem.
-- **remeha_gateway.zip** — Home Assistant integration for HACS or manual installation.
-- **Remeha-Gateway.zip** — both packages and documentation.
-- **SHA256SUMS.txt** — file integrity checks.
+Back up both installations. Check the UART defaults before switching boards. Use RX 16 / TX 17 on a compatible classic ESP32 or RX 39 / TX 38 on the reference ESP32-S3. Verify that both pins are free on your board. Reboot after saving new pins. The OT option requires a suitable interface, OT-enabled Tasmota and a working controller. Use non-retained telemetry every 30 seconds. The packages do not install firmware, a heating controller or site-specific automation.
 
-Home Assistant 2026.12+, MQTT and Recorder are required. The new domain is separate from the previous integration. Back up before switching. Some device and chart labels remain in Dutch.
+### Optional replacement identity
 
-## Nederlands
+By default the app derives its identity from the Wi-Fi MAC. To replace a gateway, take the old device offline first. Keep its MQTT topic. On the new device only, create `/remeha-gateway.json` with that exact topic and the previous 12-digit hexadecimal ID. Replace both example values before use.
 
-[Installatiehandleiding](https://github.com/deWethouder/ha-remeha-gateway/blob/main/README.nl.md) · Upload **Remeha.tapp** naar Tasmota. Installeer **remeha_gateway.zip** via HACS of handmatig. **Remeha-Gateway.zip** bevat beide onderdelen. Alleen de Calenta 40L PCU-03 P5 is op een echte ketel getest. Er is geen automatische migratie.
+```json
+{"topic":"my-boiler","gateway_id":"02123456789A"}
+```
 
-## Deutsch
+Restart and check `gateway_source` in `/calenta.json` for `config`. An invalid ID or a topic mismatch falls back to the Wi-Fi identity. Remove the override and restart to restore the default. Never run two devices with the same identity or topic.
 
-[Installationsanleitung](https://github.com/deWethouder/ha-remeha-gateway/blob/main/README.de.md) · **Remeha.tapp** auf Tasmota hochladen. **remeha_gateway.zip** über HACS oder manuell installieren. **Remeha-Gateway.zip** enthält beide Komponenten. Nur die Calenta 40L PCU-03 P5 wurde an einem realen Gerät getestet. Keine automatische Migration.
+### Optional controller telemetry
+
+After a valid OT report, a separate local controller may publish non-retained JSON to `tele/<topic>/OTCONTROL`. HCE, FLOOR, RAD and DEMAND are percentages. CH_ENABLE is 0 or 1. These values are for display only. They are not produced by the app.
+
+```json
+{"HCE":100,"FLOOR":40,"RAD":20,"DEMAND":40,"CH_ENABLE":1}
+```

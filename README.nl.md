@@ -14,6 +14,23 @@ Lees je Remeha-ketel lokaal uit en bedien de gebruikersinstellingen via MQTT. De
 
 [Ontwikkelaarswiki · DDR-protocol en MQTT-API](https://github.com/deWethouder/ha-remeha-gateway/wiki)
 
+## Kies je opstelling · v1.4.0
+
+Beide opstellingen gebruiken **dezelfde `Remeha.tapp` en dezelfde HA-integratie**. Voor beide heb je Recom en MQTT nodig. De aansluittekening hieronder toont de klassieke ESP32.
+
+| Opstelling | ESP32 | Home Assistant |
+|---|---|---|
+| 1 · Alleen Recom | Laat de bestaande thermostaat werken. Wijs geen OT-pinnen toe. | Ketelgegevens, diagnose en ondersteunde gebruikersinstellingen via Recom. Geen extra OT-entiteiten. |
+| 2 · Recom met OpenTherm | Gebruik een geschikte OT-interface en Tasmota met OpenTherm-driver. Zodra de driver gegevens toont, verschijnt OpenTherm onder Ketelstatus op de Calenta 40L-pagina. | Hetzelfde apparaat krijgt alleen-lezen OT-sensoren voor de gemelde waarden, waaronder aanvoer, retour, modulatie, vlam en storingen. |
+
+**Recom instellen.** Open na installatie **Recom en OpenTherm** (`/recom`). De standaard is RX 16 / TX 17 op een ESP32 en RX 39 / TX 38 op een ESP32-S3. Controleer welke pinnen je bord gebruikt, ook voor PSRAM. Kies twee vrije pinnen, sla op, herstart en controleer het keteltype en de actuele metingen. De pagina blijft bereikbaar als de herkenning mislukt. De app bewaart de keuze in `/remeha-pins.json` en stuurt geen testberichten over willekeurige pinnen.
+
+**OpenTherm instellen.** Gebruik een geschikte OT-interface en één regelaar op de ketelingang. Sluit de bus nooit direct op GPIO aan. Stel OT RX en TX in Tasmota in volgens de handleiding van je interface. De app herkent de pinnen en de driver automatisch. Controleer daarna de busverbinding. Gebruik `TelePeriod 30`, `SensorRetain 0` en het standaardtopic `tele/<topic>/SENSOR`. Controleer of `OPENTHERM` met `conn` binnenkomt. Na 95 seconden zonder verse gegevens worden de sensoren onbeschikbaar. Een externe regelaar kan optioneel warmtevraag aanleveren op `tele/<topic>/OTCONTROL` (65 seconden geldig).
+
+**Wat regelt de ketel?** De app toont OT-metingen en HA leest ze uit. Zorg zelf voor een werkende verwarmingsregelaar. Tasmota-firmware, uitvalbeveiliging en de voorspellende kamerregeling zijn aparte onderdelen. De laatst gevraagde aanvoertemperatuur kan zichtbaar blijven als de cv uit is. Kijk ook naar cv-bedrijf en vlam.
+
+**Bijwerken.** Maak eerst een back-up van het ESP-bestandssysteem en HA. Vervang de app en werk de integratie bij met behoud van MQTT-topic en identiteit. Schakel bij vervanging de oude ESP uit voordat je het [optionele gateway-ID](docs/release.md) overneemt.
+
 ## ESP32 installeren
 Ook andere ESP32-borden zijn bruikbaar met een Tasmota-build met Berry, MQTT, bestandssysteem, de vereiste cryptografie en een vrije UART. Het voorbeeld gebruikt een ESP32-WROOM-32 met Tasmota 16.0.0.8. Controleer de beschikbare pinnen en voeding. Deze Berry-app werkt niet op de ESP8266. [Tasmota Berry](https://tasmota.github.io/docs/Berry-Introduction/)
 

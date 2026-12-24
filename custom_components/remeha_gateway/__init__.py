@@ -129,6 +129,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                  for entity in entities(entry,domain)}
     for item in er.async_entries_for_config_entry(registry,entry.entry_id):
         if coordinator.generic:
+            if item.unique_id.startswith(entry.entry_id+"_ot_"):continue
             if item.unique_id.startswith(entry.entry_id+"_analysis_") or item.unique_id==entry.entry_id+"_gateway_online":continue
             if item.domain not in ("number","select","sensor","binary_sensor"):continue
             show=(item.domain,item.unique_id) in enabled
